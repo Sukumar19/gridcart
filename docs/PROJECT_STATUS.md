@@ -115,15 +115,23 @@ Git ignores: `assets/`, `.env*` (except `.env.example`), `node_modules`, `dist`,
 
 ## 8. What is built (frontend)
 
-Only a scaffold: Next.js app with brand tokens in `app/globals.css` (Tailwind `@theme`: colours `brown`, `cream`, `peach`, `orange`, `action`, `amber`, `ink`, `muted`, `line`, `success`, `danger`; radii `control`, `card`, `section`), Inter font, the light logo in `public/brand`, and a placeholder home page. Lint and build pass. No API client, no cart, no real pages yet.
+Brand tokens in `app/globals.css` (Tailwind `@theme`: colours `brown`, `cream`, `peach`, `orange`, `action`, `amber`, `ink`, `muted`, `line`, `success`, `danger`; radii `control`, `card`, `section`), Inter font, logos in `public/brand`, and a placeholder home page. No storefront, cart or checkout yet.
+
+**Admin app** at `/admin` (done 2026-11-28; all screens verified in a browser against a sandbox API). It is a client-side app: pages in `app/admin/(panel)` are thin server wrappers around client components in `components/admin/*`.
+- Screens: login (`/admin/login`), products list and editor with publish checklist, variants dialog, photo manager (upload with per-file results, reorder by arrows or drag, make main, alt text, link to variant), categories, inventory (stock change dialog and history), customers (detail dialog, block or unblock), settings (business details, shipping, delivery time).
+- Plumbing: `lib/api.ts` (fetch wrapper with `credentials: include`, `ApiError` with `fieldErrors`; base URL from `NEXT_PUBLIC_API_URL`, default `http://localhost:4000`), SWR for reads (config in `components/admin/providers.tsx`), `lib/admin-types.ts` (response types), `lib/use-url-filters.ts` (filters kept in the URL), `lib/use-unsaved-warning.ts`, UI primitives in `components/ui` (button, fields, dialog on native `<dialog>`, toasts, chips, layout). Authorisation is always enforced by the API; the shell only checks `GET /auth/me` to decide what to show.
+- Rules for new admin pages: export `const instant = false` from every `page.tsx` (otherwise Next logs an instant-navigation error in dev); wrap anything using `useSearchParams` in `<Suspense>`; never call `new Date()` or `Math.random()` while rendering (Cache Components); read dynamic `params` as `params.then(...)` inside `<Suspense>`.
+- Not built because the API does not exist yet: dashboard, orders, sales overview, category images, admin account management.
+- Cookies: the API sets the session cookie; the browser sends it to the API directly (same site, different port in development). In production the frontend and API must be subdomains of one domain.
 
 ## 9. Backlog (in recommended order)
 
 Follow the approved specs: screens and behaviour in DESIGN.md, tables and the critical algorithms in DATABASE.md section 9 (place order, confirm payment, cancel or expire, stock change, refund) and section 10 (order state machine).
 
 **Step 1: Admin catalogue API (B1) and admin product screens**
-- **Done (2026-11-28): the whole admin API** described in section 7, with tests.
-- **Still to do: the admin UI screens** for login, products (list, edit with variants, photos and a publish checklist from `readiness`), categories, inventory, customers and settings (DESIGN.md section 5), so the owner can start entering real data. Original B1 scope, for reference:
+- **Done (2026-11-28): the whole admin API** described in section 7, with tests, **and the admin screens** described in section 8 (login, products with publish checklist, variants, photos, categories, inventory, customers, settings). The owner can now enter real prices, GST rates and photos and publish. Product data is entered by the owner and the developer, not by scripts.
+- Possible later addition: a script that reads a `details.txt` plus photos per product folder (format agreed with the user: `Key: value` lines, variants as `- Colour: ... | Size: ... | Price: ... | Old price: ... | Stock: ...`) and creates DRAFT products. Not written yet.
+- Original B1 scope, for reference (all of it is now done):
 - ADMIN-only routes under `/api/admin` (all writes already covered by the Origin check).
 - Products: list with filters, create, edit, archive (never delete products that have order history). Fields: name, slug, description, status, featured, customisation (is_customizable, max_custom_images 1 to 10, note), HSN, GST rate, categories.
 - Variants: create, edit, deactivate (sku, colour with hex, size, price, compare-at price, track inventory, stock, low-stock threshold, default).
