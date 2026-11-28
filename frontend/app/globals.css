@@ -31,6 +31,11 @@
 }
 
 @layer base {
+  html {
+    /* Keeps focused fields and anchor targets from hiding behind the sticky header. */
+    scroll-padding-top: 6rem;
+  }
+
   body {
     background-color: var(--color-cream);
     color: var(--color-ink);

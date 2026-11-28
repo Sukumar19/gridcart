@@ -3,11 +3,12 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type ComponentType, type ReactNode, type SVGProps } from "react";
+import { useEffect, useState, type ComponentType, type ReactNode, type SVGProps } from "react";
 import useSWR, { useSWRConfig } from "swr";
 import { api, ApiError } from "@/lib/api";
 import type { SessionUser } from "@/lib/admin-types";
 import { Button } from "@/components/ui/button";
+import { Drawer } from "@/components/ui/drawer";
 import { ErrorState, Skeleton } from "@/components/ui/feedback";
 import { BoxIcon, CloseIcon, LogoutIcon, MenuIcon, SettingsIcon, StackIcon, TagIcon, UsersIcon } from "@/components/ui/icons";
 
@@ -46,32 +47,6 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
 
 function Logo() {
   return <Image src="/brand/logo-horizontal-light.png" alt="Gridcart" width={727} height={224} loading="eager" className="h-11 w-auto" />;
-}
-
-function Drawer({ open, onClose, children }: { open: boolean; onClose: () => void; children: ReactNode }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const dialog = ref.current;
-    if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
-  }, [open]);
-
-  return (
-    <dialog
-      ref={ref}
-      aria-label="Admin menu"
-      onClose={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-      className="m-0 h-dvh max-h-none w-72 max-w-[85vw] bg-brown p-0 text-cream backdrop:bg-ink/50 md:hidden"
-    >
-      {open && children}
-    </dialog>
-  );
 }
 
 export function ShellSkeleton() {
@@ -143,7 +118,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
         <NavLinks />
       </aside>
 
-      <Drawer open={menuOpen} onClose={() => setMenuOpen(false)}>
+      <Drawer open={menuOpen} onClose={() => setMenuOpen(false)} label="Admin menu" className="bg-brown text-cream md:hidden">
         <div className="flex h-full flex-col gap-8 p-4">
           <div className="flex items-center justify-between">
             <Logo />
