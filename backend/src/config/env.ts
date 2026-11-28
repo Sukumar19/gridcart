@@ -10,6 +10,7 @@ const schema = z.object({
   ADMIN_SESSION_TTL_HOURS: z.coerce.number().int().positive().default(8),
   PUBLIC_API_URL: z.string().url().default('http://localhost:4000'),
   UPLOAD_DIR: z.string().min(1).default('uploads'),
+  PRIVATE_UPLOAD_DIR: z.string().min(1).default('private-uploads'),
 });
 
 const parsed = schema.safeParse(process.env);

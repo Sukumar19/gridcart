@@ -9,6 +9,14 @@ const tooMany: RequestHandler = (_req, _res, next) => {
 const clientIp = (req: Request) => ipKeyGenerator(req.ip ?? '');
 
 // Created per app instance so each app (and each test) gets its own counters.
+export function createCartLimiters() {
+  return {
+    // Uploads write to disk, so one visitor cannot fill it.
+    upload: rateLimit({ windowMs: 60 * 60_000, limit: 60, standardHeaders: 'draft-8', legacyHeaders: false, keyGenerator: clientIp, handler: tooMany }),
+  };
+}
+
+// Created per app instance so each app (and each test) gets its own counters.
 export function createAuthLimiters() {
   return {
     // Only failed logins count, keyed by IP plus email, so one attacker cannot lock out a real customer elsewhere.

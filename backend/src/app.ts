@@ -10,6 +10,7 @@ import { uploadRoot } from './lib/storage/local';
 import { adminRouter } from './routes/admin.routes';
 import { createAuthRouter } from './routes/auth.routes';
 import { catalogRouter } from './routes/catalog.routes';
+import { createCartRouter, photosRouter } from './routes/cart.routes';
 import { healthRouter } from './routes/health.routes';
 
 export function createApp() {
@@ -38,6 +39,8 @@ export function createApp() {
   app.use('/api/health', healthRouter);
   app.use('/api', catalogRouter);
   app.use('/api/auth', createAuthRouter());
+  app.use('/api/cart', createCartRouter());
+  app.use('/api/photos', photosRouter);
   app.use('/api/admin', adminRouter);
 
   app.use(notFound);

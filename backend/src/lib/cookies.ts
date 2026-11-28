@@ -19,3 +19,21 @@ export function setSessionCookie(res: Response, token: string, expires: Date) {
 export function clearSessionCookie(res: Response) {
   res.clearCookie(SESSION_COOKIE, { httpOnly: true, secure: isProduction, sameSite: 'lax', path: '/' });
 }
+
+export const CART_COOKIE = isProduction ? '__Host-gc_cart' : 'gc_cart';
+export const CART_TTL_DAYS = 30;
+
+// The guest cart cookie is a random token; only its hash is stored, like session tokens.
+export function setCartCookie(res: Response, token: string) {
+  res.cookie(CART_COOKIE, token, {
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: 'lax',
+    path: '/',
+    maxAge: CART_TTL_DAYS * 86_400_000,
+  });
+}
+
+export function clearCartCookie(res: Response) {
+  res.clearCookie(CART_COOKIE, { httpOnly: true, secure: isProduction, sameSite: 'lax', path: '/' });
+}

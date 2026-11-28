@@ -16,3 +16,15 @@ export const productImageUpload = multer({
     else cb(new HttpError(415, 'UNSUPPORTED_MEDIA', 'Only JPG, PNG or WebP photos are allowed'));
   },
 }).array('images', MAX_FILES_PER_REQUEST);
+
+export const MAX_CUSTOMER_PHOTO_BYTES = 10 * 1024 * 1024;
+
+// One personalisation photo per request, up to 10 MB. The file is verified by decoding it when it is stored.
+export const customerPhotoUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_CUSTOMER_PHOTO_BYTES, files: 1, fields: 2, parts: 4 },
+  fileFilter: (_req, file, cb) => {
+    if (ALLOWED_TYPES.has(file.mimetype)) cb(null, true);
+    else cb(new HttpError(415, 'UNSUPPORTED_MEDIA', 'Please use a JPG, PNG or WebP photo'));
+  },
+}).array('photo', 1);
