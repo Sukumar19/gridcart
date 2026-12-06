@@ -21,6 +21,8 @@ const schema = z.object({
   RAZORPAY_KEY_ID: optionalText,
   RAZORPAY_KEY_SECRET: optionalText,
   RAZORPAY_WEBHOOK_SECRET: optionalText,
+  // Where emails go. console prints them to this terminal (development only: links are secrets); off sends nothing.
+  MAIL_DRIVER: z.enum(['console', 'off']).optional(),
 });
 
 const parsed = schema.safeParse(process.env);

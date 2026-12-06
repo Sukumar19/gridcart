@@ -6,19 +6,58 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import useSWR from "swr";
 import { ApiError } from "@/lib/api";
-import { formatDateTime, variantLabel } from "@/lib/format";
+import { formatDateTime, formatPhone, variantLabel } from "@/lib/format";
 import { PAID_STATUSES, UNPAID_STATUSES } from "@/lib/shop/cart-types";
 import type { StoreSettings } from "@/lib/shop/types";
 import { buttonClass } from "@/components/ui/button";
-import { Banner, ErrorState, Skeleton } from "@/components/ui/feedback";
-import { AlertIcon, CheckIcon } from "@/components/ui/icons";
+import { Banner, ErrorState, Skeleton, useToast } from "@/components/ui/feedback";
+import { AlertIcon, CheckIcon, CopyIcon } from "@/components/ui/icons";
 import { PriceSummary } from "./price-summary";
+import { useMe } from "./shop-providers";
 import { useOrder } from "./use-order";
+
+// A guest has no account to find the order in, so the page offers a link that opens it on any device. The secret sits
+// after the #, which browsers never send to a server.
+function FollowOrder({ orderId, token }: { orderId: string; token: string | undefined }) {
+  const toast = useToast();
+  const me = useMe();
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/track/${orderId}#token=${token}`);
+      toast.success("Tracking link copied");
+    } catch {
+      toast.error("Could not copy the link. Use the Track order button instead.");
+    }
+  }
+
+  if (token) {
+    return (
+      <div className="mt-2 flex flex-col items-center gap-2">
+        <div className="flex flex-wrap justify-center gap-3">
+          <Link href={`/track/${orderId}#token=${token}`} className={buttonClass("primary")}>
+            Track order
+          </Link>
+          <button type="button" onClick={() => void copy()} className={buttonClass("secondary")}>
+            <CopyIcon width={18} height={18} /> Copy tracking link
+          </button>
+        </div>
+        <p className="max-w-md text-sm text-muted">Save this link to follow your order from any device. Anyone who has it can see the order, so keep it to yourself.</p>
+      </div>
+    );
+  }
+  return me ? (
+    <Link href={`/account/orders/${orderId}`} className={buttonClass("primary", "md", "mt-2")}>
+      Track order
+    </Link>
+  ) : null;
+}
 
 export function ConfirmationView({ orderId }: { orderId: string }) {
   const router = useRouter();
-  const { order, error, loading, refresh } = useOrder(orderId);
+  const { order, error, loading, refresh, token } = useOrder(orderId);
   const { data: settings } = useSWR<StoreSettings>("/store/settings");
+  const me = useMe();
 
   const unpaid = order !== null && UNPAID_STATUSES.includes(order.status);
   useEffect(() => {
@@ -63,7 +102,8 @@ export function ConfirmationView({ orderId }: { orderId: string }) {
         {(order.status === "REFUND_PENDING" || order.status === "REFUNDED") && (
           <Banner tone="warning" title={order.status === "REFUNDED" ? "This order was refunded" : "A refund for this order is in progress"} />
         )}
-        <Link href="/products" className={buttonClass("primary", "md", "mt-2")}>
+        <FollowOrder orderId={order.id} token={token} />
+        <Link href="/products" className={buttonClass(token || me ? "secondary" : "primary", "md", "mt-2")}>
           Continue shopping
         </Link>
       </section>
@@ -115,7 +155,7 @@ export function ConfirmationView({ orderId }: { orderId: string }) {
               <p>
                 {address.city}, {address.state} {address.postalCode}
               </p>
-              <p>{address.phone}</p>
+              <p>{formatPhone(address.phone)}</p>
             </address>
             {delivery && delivery.minDays !== null && delivery.maxDays !== null && (
               <p className="mt-3 text-sm text-muted">We deliver across India in {delivery.minDays === delivery.maxDays ? delivery.minDays : `${delivery.minDays} to ${delivery.maxDays}`} days.</p>

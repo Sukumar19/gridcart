@@ -17,6 +17,7 @@ export function visitor(app: Express) {
   return {
     get: (url: string) => agent.get(url),
     post: (url: string) => agent.post(url).set('Origin', ORIGIN),
+    put: (url: string) => agent.put(url).set('Origin', ORIGIN),
     patch: (url: string) => agent.patch(url).set('Origin', ORIGIN),
     delete: (url: string) => agent.delete(url).set('Origin', ORIGIN),
     login: async (email: string) => {
@@ -92,5 +93,5 @@ export async function placePaidOrder(
   expect(verified.status).toBe(200);
   expect(verified.body.order.status).toBe('PAID');
 
-  return { orderId: order.id, number: order.number, productId: p.id, variantId: p.variantId, gatewayOrderId, gatewayPaymentId: payment.id };
+  return { orderId: order.id, number: order.number, productId: p.id, variantId: p.variantId, gatewayOrderId, gatewayPaymentId: payment.id, token: trackingToken };
 }

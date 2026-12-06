@@ -7,6 +7,7 @@ import { loadSession } from './middleware/auth';
 import { errorHandler, notFound } from './middleware/error';
 import { requireTrustedOrigin } from './middleware/same-origin';
 import { uploadRoot } from './lib/storage/local';
+import { createAccountRouter } from './routes/account.routes';
 import { adminRouter } from './routes/admin.routes';
 import { createAuthRouter } from './routes/auth.routes';
 import { catalogRouter } from './routes/catalog.routes';
@@ -43,6 +44,7 @@ export function createApp() {
   app.use('/api/health', healthRouter);
   app.use('/api', catalogRouter);
   app.use('/api/auth', createAuthRouter());
+  app.use('/api/account', createAccountRouter());
   app.use('/api/cart', createCartRouter());
   app.use('/api/photos', photosRouter);
   app.use('/api/checkout', createCheckoutRouter());

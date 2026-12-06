@@ -6,6 +6,7 @@ import { SearchIcon } from "@/components/ui/icons";
 import { MobileMenu, type MenuSection } from "./mobile-menu";
 import { NavMenu, type MenuItem } from "./nav-menu";
 import { CartLink } from "./cart-link";
+import { AccountLink } from "./account-link";
 import { SearchBox } from "./search-box";
 
 const linksOf = (groups: CategoryGroup[], slug: string): MenuItem[] =>
@@ -42,6 +43,12 @@ export async function SiteHeader() {
           </Link>
           <NavMenu label="Collections" items={types} />
           <NavMenu label="Occasions" items={occasions} />
+          <Link href="/about" className="flex min-h-11 items-center rounded-control px-3 font-semibold hover:bg-cream/15">
+            About us
+          </Link>
+          <Link href="/contact" className="flex min-h-11 items-center rounded-control px-3 font-semibold hover:bg-cream/15">
+            Contact
+          </Link>
         </nav>
 
         <SearchBox className="hidden max-w-md flex-1 md:block lg:ml-auto" />
@@ -50,6 +57,7 @@ export async function SiteHeader() {
           <SearchIcon />
         </Link>
 
+        <AccountLink />
         <CartLink />
       </div>
     </header>

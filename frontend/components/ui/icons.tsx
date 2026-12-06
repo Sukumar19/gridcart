@@ -176,6 +176,12 @@ export const GripIcon = (p: IconProps) => (
     <path d="M9 6v.01M9 12v.01M9 18v.01M15 6v.01M15 12v.01M15 18v.01" strokeWidth="3" />
   </Icon>
 );
+export const UserIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <circle cx="12" cy="8" r="3.8" />
+    <path d="M4.5 20.5c.6-4 3.6-6.2 7.5-6.2s6.9 2.2 7.5 6.2" />
+  </Icon>
+);
 export const ReceiptIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M6 3.5h12V21l-3-2-3 2-3-2-3 2V3.5Z" />

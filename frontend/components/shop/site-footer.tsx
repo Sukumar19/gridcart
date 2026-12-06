@@ -3,6 +3,36 @@ import Link from "next/link";
 import { getCategories, getStoreSettings } from "@/lib/shop/api";
 import type { CategoryGroup, StoreSettings } from "@/lib/shop/types";
 
+const HELP_LINKS = [
+  { href: "/shipping", label: "Shipping" },
+  { href: "/returns", label: "Returns and refunds" },
+  { href: "/track", label: "Track your order" },
+  { href: "/contact", label: "Contact us" },
+];
+
+const COMPANY_LINKS = [
+  { href: "/about", label: "About us" },
+  { href: "/privacy", label: "Privacy policy" },
+  { href: "/terms", label: "Terms of use" },
+];
+
+function FooterLinks({ title, links }: { title: string; links: { href: string; label: string }[] }) {
+  return (
+    <nav aria-label={title}>
+      <h2 className="mb-3 text-lg font-bold">{title}</h2>
+      <ul className="flex flex-col gap-1">
+        {links.map((link) => (
+          <li key={link.href}>
+            <Link href={link.href} className="inline-block min-h-8 underline-offset-4 hover:underline">
+              {link.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
 export async function SiteFooter() {
   const [groups, settings] = await Promise.all([
     getCategories().catch((): CategoryGroup[] => []),
@@ -14,7 +44,7 @@ export async function SiteFooter() {
 
   return (
     <footer className="mt-16 bg-brown text-cream">
-      <div className="mx-auto grid w-full max-w-7xl gap-10 px-4 py-12 md:grid-cols-[1.2fr_1fr_1.2fr] md:px-6">
+      <div className="mx-auto grid w-full max-w-7xl gap-10 px-4 py-12 sm:grid-cols-2 md:px-6 lg:grid-cols-[1.3fr_1fr_1fr_1fr_1.3fr]">
         <div className="flex flex-col gap-4">
           <Image src="/brand/logo-horizontal-light.png" alt="Gridcart" width={727} height={224} className="h-12 w-auto self-start" />
           <p className="max-w-xs">Gifts you can personalise with your own photo, made to order and delivered across India.</p>
@@ -34,6 +64,9 @@ export async function SiteFooter() {
             </ul>
           </nav>
         )}
+
+        <FooterLinks title="Help" links={HELP_LINKS} />
+        <FooterLinks title="Company" links={COMPANY_LINKS} />
 
         {store && (
           <div>

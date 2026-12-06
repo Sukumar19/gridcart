@@ -13,6 +13,12 @@ const dateOnly = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZon
 export const formatDateTime = (iso: string) => dateTime.format(new Date(iso));
 export const formatDate = (iso: string) => dateOnly.format(new Date(iso));
 
+// The API keeps phone numbers as +919876543210; people read +91 98765 43210 more easily.
+export function formatPhone(phone: string): string {
+  const match = /^\+91(\d{5})(\d{5})$/.exec(phone);
+  return match ? `+91 ${match[1]} ${match[2]}` : phone;
+}
+
 export function priceRange(min: string | null, max: string | null): string {
   if (min === null || max === null) return "No price";
   return min === max ? formatRupees(min) : `${formatRupees(min)} – ${formatRupees(max)}`;

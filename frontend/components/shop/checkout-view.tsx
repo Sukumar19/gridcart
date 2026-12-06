@@ -4,9 +4,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
+import useSWR from "swr";
 import { ApiError, api, errorMessage } from "@/lib/api";
-import { formatRupees, variantLabel } from "@/lib/format";
+import { formatPhone, formatRupees, variantLabel } from "@/lib/format";
 import { INDIAN_STATES } from "@/lib/india";
+import type { SavedAddress } from "@/lib/shop/account-types";
 import type { Cart, Order } from "@/lib/shop/cart-types";
 import { buildCheckoutBody, emptyForm, fromApiErrors, validateCheckout, type CheckoutForm, type FieldErrors } from "@/lib/shop/checkout-form";
 import { saveOrderToken } from "@/lib/shop/order-token";
@@ -15,7 +17,7 @@ import { Button, buttonClass } from "@/components/ui/button";
 import { Banner, EmptyState, ErrorState, Skeleton, useToast } from "@/components/ui/feedback";
 import { CheckboxField, SelectField, TextAreaField, TextField } from "@/components/ui/fields";
 import { PriceSummary } from "./price-summary";
-import { useCart, useMe } from "./shop-providers";
+import { useCart, useMeState } from "./shop-providers";
 
 function Card({ title, step, children }: { title: string; step: number; children: React.ReactNode }) {
   return (
@@ -59,11 +61,27 @@ function SummaryBody({ cart }: { cart: Cart }) {
   );
 }
 
+// A saved address fills in every delivery field at once.
+const fieldsOf = (a: SavedAddress) => ({
+  recipientName: a.recipientName,
+  recipientPhone: a.phone,
+  line1: a.line1,
+  line2: a.line2 ?? "",
+  landmark: a.landmark ?? "",
+  city: a.city,
+  state: a.state,
+  postalCode: a.postalCode,
+});
+
+const NEW_ADDRESS = "new";
+
 export function CheckoutView() {
   const router = useRouter();
   const toast = useToast();
-  const me = useMe();
+  const { me, ready } = useMeState();
   const { cart, loading, failed, refresh } = useCart();
+  const { data: saved } = useSWR<{ addresses: SavedAddress[] }>(me ? "/account/addresses" : null, { revalidateOnFocus: false });
+  const addresses = saved?.addresses ?? [];
 
   const [form, setForm] = useState<CheckoutForm>(emptyForm);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -72,6 +90,8 @@ export function CheckoutView() {
   // The cart empties the moment the order is placed; this keeps the summary on screen while the payment window is open.
   const [snapshot, setSnapshot] = useState<Cart | null>(null);
   const [prefilled, setPrefilled] = useState(false);
+  // null until the saved addresses have arrived; then a saved address's id, or NEW_ADDRESS for typing a different one.
+  const [choice, setChoice] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
   // Signed-in customers start with what we already know about them. Typing always wins over this.
@@ -84,6 +104,25 @@ export function CheckoutView() {
       recipientName: f.recipientName || [me.firstName, me.lastName].filter(Boolean).join(" "),
     }));
   }
+
+  // The default saved address is chosen to begin with; typing a different one is one tap away.
+  if (saved && choice === null) {
+    const first = addresses.find((a) => a.isDefault) ?? addresses[0];
+    setChoice(first ? first.id : NEW_ADDRESS);
+    if (first) setForm((f) => ({ ...f, ...fieldsOf(first), saveAddress: false }));
+  }
+
+  function choose(id: string) {
+    setChoice(id);
+    setErrors({});
+    const address = addresses.find((a) => a.id === id);
+    if (address) {
+      setForm((f) => ({ ...f, ...fieldsOf(address), saveAddress: false }));
+    } else if (me) {
+      setForm((f) => ({ ...f, recipientName: [me.firstName, me.lastName].filter(Boolean).join(" "), recipientPhone: "", line1: "", line2: "", landmark: "", city: "", state: "", postalCode: "" }));
+    }
+  }
+  const usingSaved = choice !== null && choice !== NEW_ADDRESS;
 
   const set = <K extends keyof CheckoutForm>(key: K, value: CheckoutForm[K]) => {
     setForm((f) => ({ ...f, [key]: value }));
@@ -210,11 +249,46 @@ export function CheckoutView() {
         )}
 
         <Card step={1} title="Contact">
+          {ready && !me && (
+            <p className="text-muted">
+              Have an account?{" "}
+              <Link href="/login?next=/checkout" className="font-semibold text-action underline underline-offset-4">
+                Sign in
+              </Link>{" "}
+              to use your saved addresses. You can also continue as a guest.
+            </p>
+          )}
           <TextField label="Email" type="email" autoComplete="email" required value={form.email} error={errors.email} help="We use this for your order updates." onChange={(e) => set("email", e.target.value)} />
           <TextField label="Mobile number" type="tel" inputMode="tel" autoComplete="tel" required value={form.phone} error={errors.phone} help="10 digits, for delivery updates." onChange={(e) => set("phone", e.target.value)} />
         </Card>
 
         <Card step={2} title="Delivery address">
+          {addresses.length > 0 && (
+            <fieldset className="grid gap-3">
+              <legend className="mb-1 text-sm font-semibold text-brown">Where should we deliver?</legend>
+              {addresses.map((a) => (
+                <label key={a.id} className={`flex cursor-pointer items-start gap-3 rounded-control border-2 p-3 ${choice === a.id ? "border-brown bg-peach/50" : "border-line bg-white"}`}>
+                  <input type="radio" name="saved-address" checked={choice === a.id} onChange={() => choose(a.id)} className="mt-1 size-5 accent-action" />
+                  <span className="flex flex-col">
+                    <span className="font-semibold text-brown">
+                      {a.recipientName}
+                      {a.isDefault && <span className="ml-2 rounded-full bg-amber px-2 py-0.5 text-xs font-bold">Default</span>}
+                    </span>
+                    <span>
+                      {[a.line1, a.line2, a.landmark].filter(Boolean).join(", ")}, {a.city}, {a.state} {a.postalCode}
+                    </span>
+                    <span className="text-sm text-muted">{formatPhone(a.phone)}</span>
+                  </span>
+                </label>
+              ))}
+              <label className={`flex cursor-pointer items-center gap-3 rounded-control border-2 p-3 ${choice === NEW_ADDRESS ? "border-brown bg-peach/50" : "border-line bg-white"}`}>
+                <input type="radio" name="saved-address" checked={choice === NEW_ADDRESS} onChange={() => choose(NEW_ADDRESS)} className="size-5 accent-action" />
+                <span className="font-semibold text-brown">Deliver to a different address</span>
+              </label>
+            </fieldset>
+          )}
+          {!usingSaved && (
+            <>
           <TextField label="Recipient name" autoComplete="name" required value={form.recipientName} error={errors.recipientName} help="The person receiving the gift. This can be someone else." onChange={(e) => set("recipientName", e.target.value)} />
           <TextField label="Recipient mobile number" type="tel" inputMode="tel" autoComplete="off" value={form.recipientPhone} error={errors.recipientPhone} help="Optional. We use your number above if you leave this empty." onChange={(e) => set("recipientPhone", e.target.value)} />
           <TextField label="House number and street" autoComplete="address-line1" required value={form.line1} error={errors.line1} onChange={(e) => set("line1", e.target.value)} />
@@ -234,6 +308,8 @@ export function CheckoutView() {
           </SelectField>
           <p className="text-sm text-muted">We deliver across India.</p>
           {me && <CheckboxField label="Save this address for next time" checked={form.saveAddress} onChange={(e) => set("saveAddress", e.target.checked)} />}
+            </>
+          )}
         </Card>
 
         <Card step={3} title="Review and pay">

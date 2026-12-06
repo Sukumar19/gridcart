@@ -81,10 +81,16 @@ export interface ShopUser {
   lastName: string | null;
   phone: string | null;
   role: "CUSTOMER" | "ADMIN";
+  emailVerified: boolean;
 }
 
 // The signed-in customer, or null for a guest. Checkout works for both.
 export function useMe(): ShopUser | null {
-  const { data } = useSWR<{ user: ShopUser }>("/auth/me", { revalidateOnFocus: false });
-  return data?.user ?? null;
+  return useMeState().me;
+}
+
+// ready is false only until the first answer arrives, so pages can avoid flashing "sign in" at someone who is signed in.
+export function useMeState(): { me: ShopUser | null; ready: boolean } {
+  const { data, error } = useSWR<{ user: ShopUser }>("/auth/me", { revalidateOnFocus: false });
+  return { me: data?.user ?? null, ready: data !== undefined || error !== undefined };
 }

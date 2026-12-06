@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, type ComponentProps, type ReactNode } from "react";
+import { useId, useState, type ComponentProps, type ReactNode } from "react";
+import { EyeIcon, EyeOffIcon } from "./icons";
 
 const controlBase =
   "w-full rounded-control border bg-white px-3 text-ink placeholder:text-muted/70 " +
@@ -78,6 +79,25 @@ export function TextField({
         input
       )}
     </FieldShell>
+  );
+}
+
+// A password box with a button that shows the text, which helps on phones where typing is error-prone.
+export function PasswordField({ label, ...props }: FieldProps & Omit<ComponentProps<"input">, "type">) {
+  const [shown, setShown] = useState(false);
+  return (
+    <div className="flex flex-col gap-1">
+      <TextField label={label} type={shown ? "text" : "password"} {...props} />
+      <button
+        type="button"
+        onClick={() => setShown((v) => !v)}
+        aria-pressed={shown}
+        className="inline-flex min-h-11 items-center gap-2 self-start rounded-control px-2 font-semibold text-action hover:bg-peach"
+      >
+        {shown ? <EyeOffIcon width={18} height={18} /> : <EyeIcon width={18} height={18} />}
+        {shown ? "Hide password" : "Show password"}
+      </button>
+    </div>
   );
 }
 

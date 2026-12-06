@@ -56,3 +56,19 @@ export const loginSchema = z.object({
 
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
+
+// The emailed links carry a 256-bit token in base64url; anything else is refused before the database is asked.
+const linkToken = z.string().regex(/^[A-Za-z0-9_-]{43}$/, 'This link is not valid');
+
+export const forgotPasswordSchema = z.strictObject({ email: emailSchema });
+
+export const resetPasswordSchema = z.strictObject({ token: linkToken, password: passwordSchema });
+
+export const verifyEmailSchema = z.strictObject({ token: linkToken });
+
+export const changePasswordSchema = z
+  .strictObject({
+    currentPassword: z.string().min(1, 'Enter your current password').max(128),
+    newPassword: passwordSchema,
+  })
+  .refine((d) => d.currentPassword !== d.newPassword, { path: ['newPassword'], message: 'Choose a password you have not used just now' });

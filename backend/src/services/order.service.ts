@@ -1,4 +1,4 @@
-import type { Prisma, User } from '../generated/prisma/client';
+import { Prisma, type User } from '../generated/prisma/client';
 import { prisma } from '../lib/prisma';
 import { hashToken, newSessionToken } from '../lib/session-token';
 import { publicUrl } from '../lib/storage';
@@ -13,7 +13,7 @@ type Db = Prisma.TransactionClient;
 
 // Unpaid orders keep their stock for this long (DATABASE.md 9.1).
 export const ORDER_HOLD_MINUTES = 30;
-const MAX_SAVED_ADDRESSES = 10;
+export const MAX_SAVED_ADDRESSES = 10;
 
 export const formatOrderNumber = (n: number) => `GC-${n}`;
 
@@ -22,6 +22,9 @@ export const orderInclude = {
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     include: { designAssets: { orderBy: { createdAt: 'asc' } } },
   },
+  statusHistory: { orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] },
+  shipments: { orderBy: { createdAt: 'asc' } },
+  payments: { orderBy: { createdAt: 'asc' }, include: { refunds: true } },
 } satisfies Prisma.OrderInclude;
 
 export type OrderRow = Prisma.OrderGetPayload<{ include: typeof orderInclude }>;
@@ -75,6 +78,26 @@ export function orderDto(order: OrderRow) {
 }
 
 const loadOrder = (db: Db | typeof prisma, id: string) => db.order.findUnique({ where: { id }, include: orderInclude });
+
+// What the customer (or a guest with the tracking link) may see of an order's life. No admin names, notes or gateway ids.
+export function customerOrderDto(order: OrderRow) {
+  const processed = order.payments.flatMap((p) => p.refunds).filter((r) => r.status === 'PROCESSED');
+  const pending = order.payments.flatMap((p) => p.refunds).filter((r) => r.status === 'PENDING');
+  const sum = (rows: { amount: Prisma.Decimal }[]) => rows.reduce((total, r) => total.plus(r.amount), new Prisma.Decimal(0));
+
+  return {
+    ...orderDto(order),
+    paidAt: order.paidAt,
+    cancelledAt: order.cancelledAt,
+    // Failed payment attempts and part-refund notes are not milestones, so they are left out.
+    timeline: order.statusHistory
+      .filter((h) => h.fromStatus !== h.toStatus && h.toStatus !== 'PAYMENT_FAILED' && !(h.toStatus === 'PENDING_PAYMENT' && h.fromStatus !== null))
+      .map((h) => ({ status: h.toStatus, at: h.createdAt })),
+    shipments: order.shipments.map((s) => ({ carrier: s.carrier, trackingNumber: s.trackingNumber, trackingUrl: s.trackingUrl, shippedAt: s.shippedAt, deliveredAt: s.deliveredAt })),
+    payment: { method: order.payments.find((p) => p.status === 'CAPTURED')?.method ?? null },
+    refunds: { processed: money(sum(processed)), pending: money(sum(pending)) },
+  };
+}
 
 // Customers can keep a few addresses; beyond that the order still goes through but nothing more is saved.
 async function saveAddress(tx: Db, userId: string, address: ShippingAddress) {
@@ -224,7 +247,7 @@ export async function placeOrder(owner: CartOwner | null, user: Pick<User, 'id'>
   );
 
   const order = await loadOrder(prisma, orderId);
-  return { order: orderDto(order!), trackingToken: guestToken?.token ?? null };
+  return { order: customerOrderDto(order!), trackingToken: guestToken?.token ?? null };
 }
 
 export interface Viewer {
@@ -248,7 +271,7 @@ export async function findViewableOrder(id: string, viewer: Viewer) {
 export async function getOrder(id: string, viewer: Viewer) {
   const order = await loadOrder(prisma, id);
   if (!order || !canView(order, viewer)) throw new HttpError(404, 'NOT_FOUND', 'Order not found');
-  return orderDto(order);
+  return customerOrderDto(order);
 }
 
 // Payment confirmations, expiry and refunds all change one order; this makes them take turns.
