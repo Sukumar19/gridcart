@@ -228,3 +228,160 @@ export interface SessionUser {
   lastName: string | null;
   role: "CUSTOMER" | "ADMIN";
 }
+
+export type OrderStatus =
+  | "PENDING_PAYMENT"
+  | "PAYMENT_FAILED"
+  | "PAID"
+  | "CONFIRMED"
+  | "PACKED"
+  | "SHIPPED"
+  | "DELIVERED"
+  | "CANCELLED"
+  | "REFUND_PENDING"
+  | "REFUNDED";
+
+export type PaymentStatus = "PENDING" | "PAID" | "FAILED" | "PARTIALLY_REFUNDED" | "REFUNDED";
+
+export type OrderTab = "action" | "shipped" | "delivered" | "cancelled" | "all";
+
+export interface AdminOrderRow {
+  id: string;
+  number: string;
+  createdAt: string;
+  status: OrderStatus;
+  paymentStatus: PaymentStatus;
+  total: string;
+  customer: { name: string; email: string; phone: string; isGuest: boolean };
+  itemCount: number;
+  items: { id: string; name: string; quantity: number; imageUrl: string | null }[];
+}
+
+export interface AdminOrderList extends Paged<AdminOrderRow> {
+  counts: Record<OrderTab, number>;
+}
+
+export interface OrderPhoto {
+  id: string;
+  width: number;
+  height: number;
+  mimeType: string;
+  sizeBytes: number;
+  previewUrl: string;
+}
+
+export interface AdminOrderItem {
+  id: string;
+  productId: string;
+  variantId: string;
+  productName: string;
+  sku: string;
+  color: string | null;
+  size: string | null;
+  imageUrl: string | null;
+  unitPrice: string;
+  quantity: number;
+  lineTotal: string;
+  photos: OrderPhoto[];
+}
+
+export interface OrderAddress {
+  recipientName: string;
+  phone: string;
+  line1: string;
+  line2: string | null;
+  landmark: string | null;
+  city: string;
+  state: string;
+  postalCode: string;
+}
+
+export interface OrderPayment {
+  id: string;
+  gatewayOrderId: string;
+  gatewayPaymentId: string | null;
+  status: "CREATED" | "AUTHORIZED" | "CAPTURED" | "FAILED";
+  method: string | null;
+  amount: string;
+  failureReason: string | null;
+  createdAt: string;
+  verifiedAt: string | null;
+}
+
+export interface OrderRefund {
+  id: string;
+  amount: string;
+  status: "PENDING" | "PROCESSED" | "FAILED";
+  reason: string | null;
+  gatewayRefundId: string | null;
+  createdAt: string;
+  processedAt: string | null;
+  initiatedBy: string | null;
+}
+
+export interface OrderShipment {
+  id: string;
+  carrier: string | null;
+  trackingNumber: string | null;
+  trackingUrl: string | null;
+  shippedAt: string | null;
+  deliveredAt: string | null;
+}
+
+export interface OrderHistoryEntry {
+  id: string;
+  from: OrderStatus | null;
+  to: OrderStatus;
+  note: string | null;
+  at: string;
+  by: string | null;
+}
+
+export interface AdminOrderDetail {
+  id: string;
+  number: string;
+  status: OrderStatus;
+  paymentStatus: PaymentStatus;
+  createdAt: string;
+  paidAt: string | null;
+  cancelledAt: string | null;
+  cancellationReason: string | null;
+  expiresAt: string | null;
+  contact: { email: string; phone: string };
+  shippingAddress: OrderAddress;
+  customerNote: string | null;
+  adminNote: string | null;
+  paymentNeedsReview: boolean;
+  customer: { id: string; name: string; email: string } | null;
+  items: AdminOrderItem[];
+  summary: { subtotal: string; shipping: string; taxIncluded: string; total: string; currency: string };
+  payments: OrderPayment[];
+  refunds: OrderRefund[];
+  shipments: OrderShipment[];
+  history: OrderHistoryEntry[];
+  actions: {
+    next: { to: "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED"; label: string; needsTracking: boolean } | null;
+    cancel: "UNPAID" | "REFUND" | null;
+    canRefund: boolean;
+    fullRefundAllowed: boolean;
+    refundable: string;
+  };
+}
+
+export interface DashboardData {
+  today: { orders: number; revenue: string; refunds: string };
+  month: { orders: number; revenue: string; refunds: string };
+  needsAction: { toConfirm: number; toPack: number; toShip: number; refundsPending: number };
+  lowStock: { out: number; low: number; items: InventoryRow[] };
+  recentOrders: { id: string; number: string; status: OrderStatus; paymentStatus: PaymentStatus; total: string; email: string; paidAt: string }[];
+  chart: { day: string; revenue: string; orders: number }[];
+}
+
+export interface SalesData {
+  range: { from: string; to: string };
+  totals: { orders: number; grossRevenue: string; refunds: string; netRevenue: string; averageOrderValue: string };
+  byType: { name: string; units: number; sales: string }[];
+  topProducts: { id: string; name: string; units: number; sales: string }[];
+  ordersByStatus: { status: OrderStatus; count: number }[];
+  paymentMethods: { method: string; payments: number; amount: string }[];
+}

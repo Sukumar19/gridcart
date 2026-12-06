@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import useSWR from "swr";
 import { api, errorMessage, withQuery } from "@/lib/api";
@@ -110,7 +111,7 @@ function DetailBody({ id, onChanged }: { id: string; onChanged: () => void }) {
           <ul className="divide-y divide-line/20 rounded-control bg-white">
             {c.recentOrders.map((o) => (
               <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm">
-                <span className="font-semibold">{orderLabel(o.orderNumber)}</span>
+                <Link href={`/admin/orders/${o.id}`} className="font-semibold text-action underline">{orderLabel(o.orderNumber)}</Link>
                 <span className="text-muted">{formatDate(o.createdAt)}</span>
                 <span>{o.status.replaceAll("_", " ").toLowerCase()}</span>
                 <span className="font-semibold">{formatRupees(o.totalAmount)}</span>

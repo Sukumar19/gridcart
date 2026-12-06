@@ -176,6 +176,41 @@ export const GripIcon = (p: IconProps) => (
     <path d="M9 6v.01M9 12v.01M9 18v.01M15 6v.01M15 12v.01M15 18v.01" strokeWidth="3" />
   </Icon>
 );
+export const ReceiptIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M6 3.5h12V21l-3-2-3 2-3-2-3 2V3.5Z" />
+    <path d="M9 8h6M9 12h6" />
+  </Icon>
+);
+export const ChartIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M4 20V4M4 20h16" />
+    <path d="M8 16v-4M12 16V8M16 16v-7" />
+  </Icon>
+);
+export const HomeIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="m3.5 11.5 8.5-7 8.5 7M5.5 10v10h13V10" />
+    <path d="M10 20v-5.5h4V20" />
+  </Icon>
+);
+export const PrintIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M7 9V4h10v5M7 17H4.5v-7h15v7H17" />
+    <rect x="7" y="14" width="10" height="6" rx="1" />
+  </Icon>
+);
+export const CopyIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <rect x="8.5" y="8.5" width="11" height="11" rx="2" />
+    <path d="M15.5 8.5V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h2.5" />
+  </Icon>
+);
+export const DownloadIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M12 4v11M7.5 11 12 15.5l4.5-4.5M5 20h14" />
+  </Icon>
+);
 
 export function Spinner({ className = "" }: { className?: string }) {
   return (

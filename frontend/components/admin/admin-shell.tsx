@@ -10,13 +10,16 @@ import type { SessionUser } from "@/lib/admin-types";
 import { Button } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/drawer";
 import { ErrorState, Skeleton } from "@/components/ui/feedback";
-import { BoxIcon, CloseIcon, LogoutIcon, MenuIcon, SettingsIcon, StackIcon, TagIcon, UsersIcon } from "@/components/ui/icons";
+import { BoxIcon, ChartIcon, CloseIcon, HomeIcon, LogoutIcon, MenuIcon, ReceiptIcon, SettingsIcon, StackIcon, TagIcon, UsersIcon } from "@/components/ui/icons";
 
 const NAV: { href: string; label: string; icon: ComponentType<SVGProps<SVGSVGElement>> }[] = [
+  { href: "/admin", label: "Dashboard", icon: HomeIcon },
+  { href: "/admin/orders", label: "Orders", icon: ReceiptIcon },
   { href: "/admin/products", label: "Products", icon: BoxIcon },
   { href: "/admin/categories", label: "Categories", icon: TagIcon },
   { href: "/admin/inventory", label: "Inventory", icon: StackIcon },
   { href: "/admin/customers", label: "Customers", icon: UsersIcon },
+  { href: "/admin/sales", label: "Sales", icon: ChartIcon },
   { href: "/admin/settings", label: "Settings", icon: SettingsIcon },
 ];
 
@@ -25,7 +28,8 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <nav aria-label="Admin" className="flex flex-col gap-1">
       {NAV.map(({ href, label, icon: Icon }) => {
-        const active = pathname === href || pathname.startsWith(`${href}/`);
+        // The dashboard lives at the root of /admin, so it must match exactly or it would light up on every page.
+        const active = href === "/admin" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
         return (
           <Link
             key={href}
@@ -105,7 +109,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const name = [data.user.firstName, data.user.lastName].filter(Boolean).join(" ");
 
   return (
-    <div className="min-h-dvh md:grid md:grid-cols-[16rem_1fr]">
+    <div className="min-h-dvh md:grid md:grid-cols-[16rem_1fr] print:block">
       <a
         href="#admin-main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-control focus:bg-white focus:px-4 focus:py-2 focus:font-semibold focus:text-brown"
@@ -113,7 +117,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
         Skip to content
       </a>
 
-      <aside className="sticky top-0 hidden h-dvh flex-col gap-8 bg-brown p-4 md:flex">
+      <aside className="sticky top-0 hidden h-dvh flex-col gap-8 bg-brown p-4 md:flex print:hidden">
         <Logo />
         <NavLinks />
       </aside>
@@ -136,7 +140,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       </Drawer>
 
       <div className="flex min-w-0 flex-col">
-        <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-line/30 bg-cream/95 px-4 py-2.5 backdrop-blur md:px-8">
+        <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-line/30 bg-cream/95 px-4 py-2.5 backdrop-blur md:px-8 print:hidden">
           <button
             type="button"
             onClick={() => setMenuOpen(true)}

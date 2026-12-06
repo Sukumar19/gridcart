@@ -11,10 +11,11 @@ import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/fields";
 import { EyeIcon, EyeOffIcon } from "@/components/ui/icons";
 
-const DEFAULT_DESTINATION = "/admin/products";
+const DEFAULT_DESTINATION = "/admin";
 
 // Only same-site admin paths are allowed, so the "next" parameter cannot send someone to another website.
 function safeDestination(next: string | null): string {
+  if (next === "/admin") return next;
   if (!next || !next.startsWith("/admin/") || next.startsWith("/admin/login")) return DEFAULT_DESTINATION;
   if (next.includes("//") || next.includes("\\")) return DEFAULT_DESTINATION;
   return next;
