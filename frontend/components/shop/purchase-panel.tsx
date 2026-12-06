@@ -1,11 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import { errorMessage } from "@/lib/api";
 import { formatRupees } from "@/lib/format";
 import type { ProductPageData, ProductVariantData, StoreSettings } from "@/lib/shop/types";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClass } from "@/components/ui/button";
 import { AlertIcon, CheckIcon } from "@/components/ui/icons";
-import { PhotoUploader } from "./photo-uploader";
+import { PhotoUploader, type UploaderState } from "./photo-uploader";
+import { useCart } from "./shop-providers";
 
 const MAX_QUANTITY = 10;
 
@@ -74,6 +77,12 @@ export function PurchasePanel({
   const initial = variants.find((v) => v.isDefault && v.inStock) ?? variants.find((v) => v.inStock) ?? variants.find((v) => v.isDefault) ?? variants[0]!;
   const [variantId, setVariantId] = useState(initial.id);
   const [quantity, setQuantity] = useState(1);
+  const [uploaded, setUploaded] = useState<UploaderState>({ photoIds: [], busy: false });
+  // Changing this key empties the uploader once its photos belong to a cart line.
+  const [uploaderRound, setUploaderRound] = useState(0);
+  const [adding, setAdding] = useState(false);
+  const [result, setResult] = useState<{ kind: "added" | "error"; text: string } | null>(null);
+  const cart = useCart();
 
   const selected = variants.find((v) => v.id === variantId) ?? initial;
   const colors = unique(variants.map((v) => v.color));
@@ -93,6 +102,26 @@ export function PurchasePanel({
   const max = Math.min(MAX_QUANTITY, selected.stockLeft ?? MAX_QUANTITY);
   const delivery = settings?.delivery;
   const shipping = settings?.shipping;
+
+  const needsPhoto = product.isCustomizable && uploaded.photoIds.length === 0;
+  const canAdd = selected.inStock && !adding && !uploaded.busy && !needsPhoto;
+
+  async function addToCart() {
+    setAdding(true);
+    setResult(null);
+    try {
+      await cart.add({ variantId: selected.id, quantity, designAssetIds: product.isCustomizable ? uploaded.photoIds : undefined });
+      setResult({ kind: "added", text: "Added to your cart." });
+      if (product.isCustomizable) {
+        setUploaded({ photoIds: [], busy: false });
+        setUploaderRound((round) => round + 1);
+      }
+    } catch (error) {
+      setResult({ kind: "error", text: errorMessage(error) });
+    } finally {
+      setAdding(false);
+    }
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -152,7 +181,7 @@ export function PurchasePanel({
 
       <Availability variant={selected} />
 
-      {product.isCustomizable && <PhotoUploader key={product.id} max={product.maxCustomImages ?? 1} note={product.customizationNote} />}
+      {product.isCustomizable && <PhotoUploader key={`${product.id}-${uploaderRound}`} max={product.maxCustomImages ?? 1} note={product.customizationNote} onChange={setUploaded} />}
 
       <div className="flex flex-wrap items-center gap-4">
         <div className="flex items-center rounded-control border-2 border-line bg-white" role="group" aria-label="Quantity">
@@ -166,12 +195,29 @@ export function PurchasePanel({
             +
           </button>
         </div>
-        {/* The cart and checkout are built in the next step; until then the button only shows the state. */}
-        <Button disabled className="min-w-48 flex-1 sm:flex-none">
+        <Button onClick={addToCart} disabled={!canAdd} loading={adding} aria-describedby="add-status" className="min-w-48 flex-1 sm:flex-none">
           {selected.inStock ? "Add to cart" : "Sold out"}
         </Button>
       </div>
-      {selected.inStock && <p className="-mt-3 text-sm text-muted">Ordering opens soon. You will be able to add this to your cart here.</p>}
+      <div id="add-status" role="status" className="-mt-3 text-sm">
+        {needsPhoto && selected.inStock && !result && <p className="text-muted">Add your photo above to continue.</p>}
+        {uploaded.busy && <p className="text-muted">Uploading your photo…</p>}
+        {result?.kind === "added" && (
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 font-semibold text-success">
+            <span className="flex items-center gap-1.5">
+              <CheckIcon width={18} height={18} /> {result.text}
+            </span>
+            <Link href="/cart" className={buttonClass("secondary", "sm")}>
+              View cart
+            </Link>
+          </p>
+        )}
+        {result?.kind === "error" && (
+          <p role="alert" className="flex items-start gap-1.5 font-medium text-danger">
+            <AlertIcon width={18} height={18} className="mt-0.5 shrink-0" /> {result.text}
+          </p>
+        )}
+      </div>
 
       <ul className="flex flex-col gap-1.5 rounded-card bg-white p-4 text-sm shadow-sm">
         {delivery && delivery.minDays !== null && delivery.maxDays !== null && (

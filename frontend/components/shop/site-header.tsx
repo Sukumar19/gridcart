@@ -5,6 +5,7 @@ import type { CategoryGroup } from "@/lib/shop/types";
 import { SearchIcon } from "@/components/ui/icons";
 import { MobileMenu, type MenuSection } from "./mobile-menu";
 import { NavMenu, type MenuItem } from "./nav-menu";
+import { CartLink } from "./cart-link";
 import { SearchBox } from "./search-box";
 
 const linksOf = (groups: CategoryGroup[], slug: string): MenuItem[] =>
@@ -48,6 +49,8 @@ export async function SiteHeader() {
         <Link href="/search" aria-label="Search" className="flex size-11 items-center justify-center rounded-control hover:bg-cream/15 md:hidden">
           <SearchIcon />
         </Link>
+
+        <CartLink />
       </div>
     </header>
   );

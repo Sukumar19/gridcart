@@ -193,3 +193,9 @@ export function Spinner({ className = "" }: { className?: string }) {
     </svg>
   );
 }
+export const CartIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M6 7h12l-1 13H7L6 7Z" />
+    <path d="M9 10V6.5a3 3 0 0 1 6 0V10" />
+  </Icon>
+);
