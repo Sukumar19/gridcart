@@ -7,7 +7,7 @@ export const TEST_PASSWORD = 'Sup3r-secret-pass';
 
 // Safe because tests/setup-env.ts guarantees we are connected to the test database.
 export async function resetDatabase() {
-  await prisma.$executeRawUnsafe('TRUNCATE TABLE "users", "store_settings", "products", "categories" RESTART IDENTITY CASCADE');
+  await prisma.$executeRawUnsafe('TRUNCATE TABLE "users", "store_settings", "products", "categories", "payment_webhook_events" RESTART IDENTITY CASCADE');
 }
 
 let counter = 0;

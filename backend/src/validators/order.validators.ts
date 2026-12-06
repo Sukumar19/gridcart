@@ -31,3 +31,10 @@ export const checkoutSchema = z.strictObject({
 export type CheckoutInput = z.infer<typeof checkoutSchema>;
 
 export const ORDER_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
+
+// The three values Razorpay Checkout hands to the page after a payment; the signature proves they are genuine.
+export const verifyPaymentSchema = z.strictObject({
+  razorpay_order_id: z.string().trim().min(1).max(64),
+  razorpay_payment_id: z.string().trim().min(1).max(64),
+  razorpay_signature: z.string().trim().min(1).max(128),
+});

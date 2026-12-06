@@ -15,6 +15,8 @@ export function createCartLimiters() {
     upload: rateLimit({ windowMs: 60 * 60_000, limit: 60, standardHeaders: 'draft-8', legacyHeaders: false, keyGenerator: clientIp, handler: tooMany }),
     // Each order holds stock for a while, so placing orders must not be unlimited.
     checkout: rateLimit({ windowMs: 60 * 60_000, limit: 20, standardHeaders: 'draft-8', legacyHeaders: false, keyGenerator: clientIp, handler: tooMany }),
+    // Starting and verifying a payment each call the payment service, so they are limited too.
+    payment: rateLimit({ windowMs: 60 * 60_000, limit: 60, standardHeaders: 'draft-8', legacyHeaders: false, keyGenerator: clientIp, handler: tooMany }),
   };
 }
 

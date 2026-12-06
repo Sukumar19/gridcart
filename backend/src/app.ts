@@ -12,7 +12,8 @@ import { createAuthRouter } from './routes/auth.routes';
 import { catalogRouter } from './routes/catalog.routes';
 import { createCartRouter, photosRouter } from './routes/cart.routes';
 import { healthRouter } from './routes/health.routes';
-import { createCheckoutRouter, ordersRouter } from './routes/order.routes';
+import { createCheckoutRouter, createOrdersRouter } from './routes/order.routes';
+import { createWebhookRouter } from './routes/webhook.routes';
 
 export function createApp() {
   const app = express();
@@ -32,6 +33,8 @@ export function createApp() {
     },
     express.static(uploadRoot, { maxAge: '7d', index: false, dotfiles: 'ignore' }),
   );
+  // Webhooks need the raw body and carry no Origin or cookies, so they come before the JSON parser and the Origin check.
+  app.use('/api/webhooks', createWebhookRouter());
   app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser());
   app.use('/api', requireTrustedOrigin);
@@ -43,7 +46,7 @@ export function createApp() {
   app.use('/api/cart', createCartRouter());
   app.use('/api/photos', photosRouter);
   app.use('/api/checkout', createCheckoutRouter());
-  app.use('/api/orders', ordersRouter);
+  app.use('/api/orders', createOrdersRouter());
   app.use('/api/admin', adminRouter);
 
   app.use(notFound);

@@ -11,6 +11,12 @@ export function createCheckoutRouter() {
   return router;
 }
 
-export const ordersRouter = Router();
-ordersRouter.use(noStore);
-ordersRouter.get('/:id', orders.show);
+export function createOrdersRouter() {
+  const limiters = createCartLimiters();
+  const router = Router();
+  router.use(noStore);
+  router.get('/:id', orders.show);
+  router.post('/:id/pay', limiters.payment, orders.pay);
+  router.post('/:id/verify', limiters.payment, orders.verify);
+  return router;
+}

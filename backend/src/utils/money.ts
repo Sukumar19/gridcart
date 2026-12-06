@@ -11,3 +11,10 @@ export function discountPercent(price: Prisma.Decimal, compareAt: Prisma.Decimal
   if (!compareAt || compareAt.lessThanOrEqualTo(price)) return null;
   return Math.round(compareAt.minus(price).dividedBy(compareAt).times(100).toNumber());
 }
+
+// Razorpay wants whole paise. Order totals have two decimals, so anything else is a bug worth failing loudly.
+export function toPaise(amount: Prisma.Decimal): number {
+  const paise = amount.mul(100);
+  if (!paise.isInteger()) throw new Error('Amount has more than two decimals');
+  return paise.toNumber();
+}

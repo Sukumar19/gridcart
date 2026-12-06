@@ -227,13 +227,31 @@ export async function placeOrder(owner: CartOwner | null, user: Pick<User, 'id'>
   return { order: orderDto(order!), trackingToken: guestToken?.token ?? null };
 }
 
-// Signed-in owners use their account; guests present the secret token from checkout. Anyone else gets "not found".
-export async function getOrder(id: string, viewer: { userId?: string; token?: string }) {
+export interface Viewer {
+  userId?: string;
+  token?: string;
+}
+
+// Signed-in owners use their account; guests present the secret token from checkout.
+function canView(order: { userId: string | null; accessTokenHash: string | null }, viewer: Viewer) {
+  if (viewer.userId && order.userId === viewer.userId) return true;
+  return !!viewer.token && !!order.accessTokenHash && order.accessTokenHash === hashToken(viewer.token);
+}
+
+// Anyone who may not see an order gets "not found", so order ids reveal nothing.
+export async function findViewableOrder(id: string, viewer: Viewer) {
+  const order = await prisma.order.findUnique({ where: { id } });
+  if (!order || !canView(order, viewer)) throw new HttpError(404, 'NOT_FOUND', 'Order not found');
+  return order;
+}
+
+export async function getOrder(id: string, viewer: Viewer) {
   const order = await loadOrder(prisma, id);
-  const allowed =
-    !!order &&
-    ((!!viewer.userId && order.userId === viewer.userId) ||
-      (!!viewer.token && !!order.accessTokenHash && order.accessTokenHash === hashToken(viewer.token)));
-  if (!order || !allowed) throw new HttpError(404, 'NOT_FOUND', 'Order not found');
+  if (!order || !canView(order, viewer)) throw new HttpError(404, 'NOT_FOUND', 'Order not found');
   return orderDto(order);
+}
+
+// Payment confirmations, expiry and refunds all change one order; this makes them take turns.
+export async function lockOrder(tx: Db, id: string) {
+  await tx.$queryRaw`SELECT id FROM orders WHERE id = ${id}::uuid FOR UPDATE`;
 }

@@ -1,5 +1,12 @@
 import { z } from 'zod';
 
+// An empty line in .env counts as "not set".
+const optionalText = z
+  .string()
+  .trim()
+  .optional()
+  .transform((value) => value || undefined);
+
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(4000),
@@ -11,6 +18,9 @@ const schema = z.object({
   PUBLIC_API_URL: z.string().url().default('http://localhost:4000'),
   UPLOAD_DIR: z.string().min(1).default('uploads'),
   PRIVATE_UPLOAD_DIR: z.string().min(1).default('private-uploads'),
+  RAZORPAY_KEY_ID: optionalText,
+  RAZORPAY_KEY_SECRET: optionalText,
+  RAZORPAY_WEBHOOK_SECRET: optionalText,
 });
 
 const parsed = schema.safeParse(process.env);

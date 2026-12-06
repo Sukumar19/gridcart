@@ -43,3 +43,16 @@ export async function product(spec: Partial<Parameters<typeof createProduct>[0]>
 
 export const cartCookieOf = (res: request.Response) =>
   (res.headers['set-cookie'] as unknown as string[] | undefined)?.find((c) => c.startsWith(`${CART_COOKIE}=`));
+
+// A valid checkout request for the tests that only care about what happens after the order exists.
+export const checkoutBody = () => ({
+  contact: { email: 'Buyer@Example.com', phone: '98765 43210' },
+  address: {
+    recipientName: 'Asha Raman',
+    phone: '9123456780',
+    line1: '12/15 Mannappan Lane',
+    city: 'Chennai',
+    state: 'Tamil Nadu',
+    postalCode: '600021',
+  },
+});
