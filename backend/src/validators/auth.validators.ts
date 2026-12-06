@@ -30,7 +30,7 @@ export const passwordSchema = z
   .max(128, 'Use at most 128 characters')
   .refine((p) => !COMMON_PASSWORDS.has(p.toLowerCase()), 'That password is too common');
 
-const phoneSchema = z
+export const phoneSchema = z
   .string()
   .trim()
   .refine((v) => normaliseIndianPhone(v) !== null, 'Enter a valid 10-digit Indian mobile number')

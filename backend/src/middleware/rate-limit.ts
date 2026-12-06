@@ -13,6 +13,8 @@ export function createCartLimiters() {
   return {
     // Uploads write to disk, so one visitor cannot fill it.
     upload: rateLimit({ windowMs: 60 * 60_000, limit: 60, standardHeaders: 'draft-8', legacyHeaders: false, keyGenerator: clientIp, handler: tooMany }),
+    // Each order holds stock for a while, so placing orders must not be unlimited.
+    checkout: rateLimit({ windowMs: 60 * 60_000, limit: 20, standardHeaders: 'draft-8', legacyHeaders: false, keyGenerator: clientIp, handler: tooMany }),
   };
 }
 

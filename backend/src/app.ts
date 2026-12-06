@@ -12,6 +12,7 @@ import { createAuthRouter } from './routes/auth.routes';
 import { catalogRouter } from './routes/catalog.routes';
 import { createCartRouter, photosRouter } from './routes/cart.routes';
 import { healthRouter } from './routes/health.routes';
+import { createCheckoutRouter, ordersRouter } from './routes/order.routes';
 
 export function createApp() {
   const app = express();
@@ -41,6 +42,8 @@ export function createApp() {
   app.use('/api/auth', createAuthRouter());
   app.use('/api/cart', createCartRouter());
   app.use('/api/photos', photosRouter);
+  app.use('/api/checkout', createCheckoutRouter());
+  app.use('/api/orders', ordersRouter);
   app.use('/api/admin', adminRouter);
 
   app.use(notFound);

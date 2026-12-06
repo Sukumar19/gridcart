@@ -7,3 +7,9 @@ export function publicCache(seconds: number): RequestHandler {
     next();
   };
 }
+
+// Carts and orders belong to one visitor, so no browser or CDN may store them.
+export const noStore: RequestHandler = (_req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store');
+  next();
+};

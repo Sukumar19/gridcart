@@ -21,7 +21,7 @@ export interface Mutation {
 const MAX_LINES = 50;
 const MAX_PENDING_PHOTOS = 20;
 
-const itemInclude = {
+export const itemInclude = {
   designAssets: { orderBy: { createdAt: 'asc' } },
   variant: {
     include: {
@@ -30,12 +30,12 @@ const itemInclude = {
   },
 } satisfies Prisma.CartItemInclude;
 
-type CartItemRow = Prisma.CartItemGetPayload<{ include: typeof itemInclude }>;
+export type CartItemRow = Prisma.CartItemGetPayload<{ include: typeof itemInclude }>;
 type PhotoRow = Pick<Prisma.DesignAssetGetPayload<object>, 'id' | 'width' | 'height' | 'mimeType' | 'sizeBytes'>;
 
 // ------------------------------------------------------------ ownership
 
-const whereOwner = (owner: CartOwner) => ('userId' in owner ? { userId: owner.userId } : { guestTokenHash: hashToken(owner.guestToken) });
+export const whereOwner = (owner: CartOwner) => ('userId' in owner ? { userId: owner.userId } : { guestTokenHash: hashToken(owner.guestToken) });
 
 const findCart = (db: Db, owner: CartOwner) => db.cart.findUnique({ where: whereOwner(owner) });
 
@@ -62,9 +62,9 @@ async function requireCart(owner: CartOwner | null) {
 
 // ------------------------------------------------------------ reading
 
-type Availability = { ok: true } | { ok: false; reason: 'UNAVAILABLE' | 'SOLD_OUT' | 'NOT_ENOUGH_STOCK' | 'PHOTOS_MISSING'; stockLeft?: number };
+export type Availability = { ok: true } | { ok: false; reason: 'UNAVAILABLE' | 'SOLD_OUT' | 'NOT_ENOUGH_STOCK' | 'PHOTOS_MISSING'; stockLeft?: number };
 
-function availabilityOf(item: CartItemRow): Availability {
+export function availabilityOf(item: CartItemRow): Availability {
   const variant = item.variant;
   const product = variant.product;
   if (product.status !== 'ACTIVE' || !variant.isActive) return { ok: false, reason: 'UNAVAILABLE' };
@@ -78,7 +78,7 @@ function availabilityOf(item: CartItemRow): Availability {
   return { ok: true };
 }
 
-const photoDto = (a: PhotoRow) => ({
+export const photoDto = (a: PhotoRow) => ({
   id: a.id,
   width: a.width,
   height: a.height,
