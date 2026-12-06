@@ -4,7 +4,9 @@ import * as categories from '../services/admin/categories';
 import * as customers from '../services/admin/customers';
 import * as images from '../services/admin/images';
 import * as inventory from '../services/admin/inventory';
+import * as orders from '../services/admin/orders';
 import * as products from '../services/admin/products';
+import * as reports from '../services/admin/reports';
 import * as settings from '../services/admin/settings';
 import * as variants from '../services/admin/variants';
 import {
@@ -18,9 +20,15 @@ import {
   imageOrderSchema,
   imageUpdateSchema,
   inventoryListQuerySchema,
+  orderAdvanceSchema,
+  orderCancelSchema,
+  orderListQuerySchema,
+  orderNoteSchema,
+  orderRefundSchema,
   productCategoriesSchema,
   productCreateSchema,
   productUpdateSchema,
+  salesQuerySchema,
   shippingSettingsSchema,
   stockChangeSchema,
   storeProfileSettingsSchema,
@@ -127,6 +135,36 @@ export const changeStock = async (req: Request, res: Response) => {
 export const stockHistory = async (req: Request, res: Response) => {
   const { page, pageSize } = historyQuerySchema.parse(req.query);
   res.json(await inventory.stockHistory(id(req, 'variantId'), page, pageSize));
+};
+
+// ------------------------------------------------------------ orders
+
+export const listOrders = async (req: Request, res: Response) => {
+  res.json(await orders.listOrders(orderListQuerySchema.parse(req.query)));
+};
+export const getOrder = async (req: Request, res: Response) => {
+  res.json(await orders.getOrderDetail(id(req)));
+};
+export const advanceOrder = async (req: Request, res: Response) => {
+  res.json(await orders.advanceOrder(id(req), orderAdvanceSchema.parse(req.body), adminId(req)));
+};
+export const cancelOrder = async (req: Request, res: Response) => {
+  res.json(await orders.cancelOrder(id(req), orderCancelSchema.parse(req.body).reason, adminId(req)));
+};
+export const refundOrder = async (req: Request, res: Response) => {
+  res.json(await orders.refundOrder(id(req), orderRefundSchema.parse(req.body), adminId(req)));
+};
+export const saveOrderNote = async (req: Request, res: Response) => {
+  res.json(await orders.saveAdminNote(id(req), orderNoteSchema.parse(req.body).adminNote));
+};
+
+// ------------------------------------------------------------ reports
+
+export const dashboard = async (_req: Request, res: Response) => {
+  res.json(await reports.dashboard());
+};
+export const salesOverview = async (req: Request, res: Response) => {
+  res.json(await reports.salesOverview(salesQuerySchema.parse(req.query)));
 };
 
 // ------------------------------------------------------------ customers

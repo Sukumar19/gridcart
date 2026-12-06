@@ -1,5 +1,5 @@
 import { prisma } from '../lib/prisma';
-import { getGateway } from '../lib/razorpay';
+import { getGateway, getGatewayIfConfigured } from '../lib/razorpay';
 import { logError } from '../utils/log';
 import { toPaise } from '../utils/money';
 import { lockOrder } from './order.service';
@@ -63,6 +63,27 @@ export async function retryPendingRefunds() {
       await sendRefund(id);
     } catch (err) {
       logError(`Refund ${id} could not be sent yet`, err);
+    }
+  }
+}
+
+// A refund whose webhook has not arrived (none can reach a local machine) is settled by asking Razorpay directly.
+export async function reconcilePendingRefunds() {
+  const gateway = getGatewayIfConfigured();
+  if (!gateway) return;
+
+  const open = await prisma.refund.findMany({
+    where: { status: 'PENDING', gatewayRefundId: { not: null } },
+    orderBy: { createdAt: 'asc' },
+    select: { id: true, gatewayRefundId: true },
+    take: 50,
+  });
+  for (const { id, gatewayRefundId } of open) {
+    try {
+      const live = await gateway.fetchRefund(gatewayRefundId!);
+      await applyRefundEvent({ id: live.id, payment_id: live.paymentId, amount: live.amount, status: live.status });
+    } catch (err) {
+      logError(`Refund ${id} could not be checked yet`, err);
     }
   }
 }

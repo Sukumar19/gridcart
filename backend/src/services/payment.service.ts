@@ -253,14 +253,14 @@ async function recordFailure(payment: GatewayPayment): Promise<{ outcome: Settle
 // ------------------------------------------------------------ cancelling and expiry
 
 // Only for orders that never took money. Returns false when the order has already moved on.
-export async function cancelUnpaidOrder(orderId: string, reason: string): Promise<boolean> {
+export async function cancelUnpaidOrder(orderId: string, reason: string, changedById: string | null = null): Promise<boolean> {
   return prisma.$transaction(async (tx) => {
     await lockOrder(tx, orderId);
     const order = await tx.order.findUnique({ where: { id: orderId } });
     if (!order || (order.status !== 'PENDING_PAYMENT' && order.status !== 'PAYMENT_FAILED')) return false;
 
     await tx.order.update({ where: { id: orderId }, data: { status: 'CANCELLED', cancelledAt: new Date(), cancellationReason: reason.slice(0, 500) } });
-    await tx.orderStatusHistory.create({ data: { orderId, fromStatus: order.status, toStatus: 'CANCELLED', changedById: null, note: reason } });
+    await tx.orderStatusHistory.create({ data: { orderId, fromStatus: order.status, toStatus: 'CANCELLED', changedById, note: reason } });
     await releaseHeldStock(tx, orderId, `Released: ${reason}`);
     return true;
   });

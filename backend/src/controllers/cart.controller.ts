@@ -47,10 +47,14 @@ export async function removePhoto(req: Request, res: Response) {
 }
 
 export async function photoFile(req: Request, res: Response) {
-  const { file, mimeType } = await findPhotoFile(idParam.parse(req.params.id), {
+  const photoId = idParam.parse(req.params.id);
+  const { file, mimeType } = await findPhotoFile(photoId, {
     owner: cartOwnerOf(req),
     isAdmin: req.auth?.user.role === 'ADMIN',
   });
+  // ?download=1 makes the browser save the file (a plain link cannot do that across origins).
+  const extension = mimeType === 'image/jpeg' ? 'jpg' : mimeType.replace('image/', '');
+  const disposition = req.query.download === '1' ? `attachment; filename="customer-photo-${photoId.slice(0, 8)}.${extension}"` : 'inline';
 
   await new Promise<void>((resolve, reject) => {
     res.sendFile(
@@ -59,6 +63,7 @@ export async function photoFile(req: Request, res: Response) {
         dotfiles: 'deny',
         headers: {
           'Content-Type': mimeType,
+          'Content-Disposition': disposition,
           'Cache-Control': 'private, no-store',
           'X-Content-Type-Options': 'nosniff',
           // The shop frontend is a different origin on the same site, and helmet's default would block it.

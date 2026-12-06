@@ -17,14 +17,14 @@ const MAX_SAVED_ADDRESSES = 10;
 
 export const formatOrderNumber = (n: number) => `GC-${n}`;
 
-const orderInclude = {
+export const orderInclude = {
   items: {
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     include: { designAssets: { orderBy: { createdAt: 'asc' } } },
   },
 } satisfies Prisma.OrderInclude;
 
-type OrderRow = Prisma.OrderGetPayload<{ include: typeof orderInclude }>;
+export type OrderRow = Prisma.OrderGetPayload<{ include: typeof orderInclude }>;
 
 export interface ShippingAddress {
   recipientName: string;

@@ -496,7 +496,7 @@ describe('a payment that arrives after the order expired', () => {
     const refund = await prisma.refund.findFirstOrThrow();
     expect(refund.status).toBe('PROCESSED');
     expect(refund.amount.toFixed(2)).toBe('340.00');
-    expect(gateway.refunds).toEqual([{ paymentId: payment.id, amountPaise: 34000, idempotencyKey: `refund-${refund.id}` }]);
+    expect(gateway.refunds).toEqual([expect.objectContaining({ paymentId: payment.id, amountPaise: 34000, idempotencyKey: `refund-${refund.id}` })]);
     expect(await orderRow(placed.order.id)).toMatchObject({ status: 'REFUNDED', paymentStatus: 'REFUNDED' });
     expect(await stockOf(placed.variantId)).toBe(0);
   });

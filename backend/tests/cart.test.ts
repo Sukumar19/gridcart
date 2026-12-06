@@ -398,6 +398,20 @@ describe('viewing a customer photo', () => {
     expect((await guest.get(`/api/photos/${UNKNOWN_ID}/file`)).status).toBe(404);
     expect((await guest.get('/api/photos/not-an-id/file')).status).toBe(400);
   });
+
+  it('shows the photo inline, and saves it as a file only when asked', async () => {
+    const owner = visitor(app);
+    const photo = (await upload(owner, await png(80, 60))).body.photo;
+    const route = new URL(photo.previewUrl).pathname;
+
+    expect((await owner.get(route)).headers['content-disposition']).toBe('inline');
+
+    const saved = await owner.get(`${route}?download=1`);
+    expect(saved.status).toBe(200);
+    expect(saved.headers['content-disposition']).toBe(`attachment; filename="customer-photo-${photo.id.slice(0, 8)}.png"`);
+    // The access rule is the same as for viewing.
+    expect((await visitor(app).get(`${route}?download=1`)).status).toBe(404);
+  });
 });
 
 describe('signing in', () => {

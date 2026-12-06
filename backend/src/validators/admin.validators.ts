@@ -272,6 +272,74 @@ export const storeProfileSettingsSchema = z.strictObject({
     .nullable(),
 });
 
+// ------------------------------------------------------------ orders
+
+// A calendar day such as 2026-12-06. Days are read in Indian time, which is where the shop runs.
+const isoDay = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a date like 2026-12-06')
+  .refine((v) => {
+    const date = new Date(`${v}T00:00:00Z`);
+    return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(v);
+  }, 'This date does not exist');
+
+const dayRange = {
+  from: isoDay.optional(),
+  to: isoDay.optional(),
+};
+
+const withinRange = (v: { from?: string; to?: string }) => !v.from || !v.to || v.from <= v.to;
+const rangeMessage = { path: ['to'], message: 'The end date must not be before the start date' };
+
+export const orderListQuerySchema = z
+  .object({
+    tab: z.enum(['action', 'shipped', 'delivered', 'cancelled', 'all']).default('action'),
+    q: z.string().trim().max(100).optional(),
+    ...dayRange,
+    page,
+    pageSize: z.coerce.number().int().min(1).max(100).default(25),
+  })
+  .refine(withinRange, rangeMessage);
+
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max, `Use at most ${max} characters`)
+    .optional()
+    .transform((v) => v || undefined);
+
+export const orderAdvanceSchema = z
+  .strictObject({
+    to: z.enum(['CONFIRMED', 'PACKED', 'SHIPPED', 'DELIVERED']),
+    carrier: optionalText(80),
+    trackingNumber: optionalText(100),
+    trackingUrl: z
+      .union([z.literal(''), z.url({ protocol: /^https?$/, message: 'Enter a link starting with https://' }).max(500)])
+      .optional()
+      .transform((v) => v || undefined),
+  })
+  .superRefine((v, ctx) => {
+    if (v.to !== 'SHIPPED') return;
+    if (!v.carrier) ctx.addIssue({ code: 'custom', path: ['carrier'], message: 'Enter the courier name' });
+    if (!v.trackingNumber) ctx.addIssue({ code: 'custom', path: ['trackingNumber'], message: 'Enter the tracking number' });
+  });
+
+export const orderCancelSchema = z.strictObject({ reason: text(500) });
+
+// Leaving the amount out refunds everything that has not been refunded yet.
+export const orderRefundSchema = z.strictObject({ amount: money.optional(), reason: text(500) });
+
+export const orderNoteSchema = z.strictObject({ adminNote: clearableText(2000) });
+
+// ------------------------------------------------------------ reports
+
+export const salesQuerySchema = z.object(dayRange).refine(withinRange, rangeMessage);
+
+export type OrderListQuery = z.infer<typeof orderListQuerySchema>;
+export type OrderAdvanceInput = z.infer<typeof orderAdvanceSchema>;
+export type SalesQuery = z.infer<typeof salesQuerySchema>;
+
 export type ProductCreateInput = z.infer<typeof productCreateSchema>;
 export type ProductUpdateInput = z.infer<typeof productUpdateSchema>;
 export type VariantCreateInput = z.infer<typeof variantCreateSchema>;

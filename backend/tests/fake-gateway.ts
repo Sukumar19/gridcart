@@ -1,4 +1,4 @@
-import { GatewayError, type GatewayPayment, type GatewayRefund, type PaymentGateway } from '../src/lib/razorpay';
+import { GatewayError, type GatewayPayment, type GatewayRefund, type GatewayRefundDetail, type PaymentGateway } from '../src/lib/razorpay';
 
 interface FakeOrder {
   id: string;
@@ -11,7 +11,8 @@ interface FakeOrder {
 export class FakeGateway implements PaymentGateway {
   orders = new Map<string, FakeOrder>();
   payments = new Map<string, GatewayPayment>();
-  refunds: { paymentId: string; amountPaise: number; idempotencyKey: string }[] = [];
+  refunds: { id: string; paymentId: string; amountPaise: number; idempotencyKey: string }[] = [];
+  refundStates = new Map<string, string>();
   captureCalls: string[] = [];
   fetchCalls = 0;
   down = false;
@@ -59,8 +60,17 @@ export class FakeGateway implements PaymentGateway {
   async refundPayment(paymentId: string, input: { amountPaise: number; idempotencyKey: string }): Promise<GatewayRefund> {
     this.reach();
     if (this.failRefunds) throw new GatewayError('Your account does not have enough balance to carry out the refund operation', 400);
-    this.refunds.push({ paymentId, amountPaise: input.amountPaise, idempotencyKey: input.idempotencyKey });
-    return { id: `rfnd_fake${(this.counter += 1)}`, status: this.refundStatus };
+    const id = `rfnd_fake${(this.counter += 1)}`;
+    this.refunds.push({ id, paymentId, amountPaise: input.amountPaise, idempotencyKey: input.idempotencyKey });
+    this.refundStates.set(id, this.refundStatus);
+    return { id, status: this.refundStatus };
+  }
+
+  async fetchRefund(refundId: string): Promise<GatewayRefundDetail> {
+    this.reach();
+    const refund = this.refunds.find((r) => r.id === refundId);
+    if (!refund) throw new GatewayError('The id provided does not exist', 400);
+    return { id: refundId, paymentId: refund.paymentId, amount: refund.amountPaise, status: this.refundStates.get(refundId) ?? 'pending' };
   }
 
   // The customer pays (or fails to pay) against a gateway order.

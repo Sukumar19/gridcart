@@ -1,5 +1,5 @@
 import { expireUnpaidOrders } from '../services/order-expiry.service';
-import { retryPendingRefunds } from '../services/refund.service';
+import { reconcilePendingRefunds, retryPendingRefunds } from '../services/refund.service';
 import { logError } from '../utils/log';
 
 // Runs inside the API process. Every step is safe to repeat and to run twice at once, so one instance or several both work.
@@ -12,6 +12,7 @@ export function startOrderExpiryJob(intervalMs = 5 * 60_000) {
     try {
       await expireUnpaidOrders();
       await retryPendingRefunds();
+      await reconcilePendingRefunds();
     } catch (err) {
       logError('The order expiry job failed', err);
     } finally {

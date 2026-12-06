@@ -51,6 +51,18 @@ adminRouter.get('/inventory', admin.listInventory);
 adminRouter.post('/variants/:variantId/stock', admin.changeStock);
 adminRouter.get('/variants/:variantId/stock-history', admin.stockHistory);
 
+// Orders
+adminRouter.get('/orders', admin.listOrders);
+adminRouter.get('/orders/:id', admin.getOrder);
+adminRouter.post('/orders/:id/advance', admin.advanceOrder);
+adminRouter.post('/orders/:id/cancel', admin.cancelOrder);
+adminRouter.post('/orders/:id/refund', admin.refundOrder);
+adminRouter.patch('/orders/:id', admin.saveOrderNote);
+
+// Reports
+adminRouter.get('/dashboard', admin.dashboard);
+adminRouter.get('/sales', admin.salesOverview);
+
 // Customers
 adminRouter.get('/customers', admin.listCustomers);
 adminRouter.get('/customers/:id', admin.getCustomer);

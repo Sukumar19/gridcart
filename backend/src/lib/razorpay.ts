@@ -20,12 +20,18 @@ export interface GatewayRefund {
   status: string;
 }
 
+export interface GatewayRefundDetail extends GatewayRefund {
+  paymentId: string;
+  amount: number;
+}
+
 export interface PaymentGateway {
   createOrder(input: { amountPaise: number; currency: string; receipt: string; notes: Record<string, string> }): Promise<{ id: string }>;
   fetchPayment(paymentId: string): Promise<GatewayPayment>;
   fetchOrderPayments(gatewayOrderId: string): Promise<GatewayPayment[]>;
   capturePayment(paymentId: string, amountPaise: number, currency: string): Promise<GatewayPayment>;
   refundPayment(paymentId: string, input: { amountPaise: number; idempotencyKey: string; notes?: Record<string, string> }): Promise<GatewayRefund>;
+  fetchRefund(refundId: string): Promise<GatewayRefundDetail>;
 }
 
 export class GatewayError extends Error {
@@ -67,6 +73,7 @@ export function parseGatewayPayment(raw: unknown): GatewayPayment | null {
 }
 
 const rawRefund = z.looseObject({ id: z.string(), status: z.string() });
+const rawRefundDetail = z.looseObject({ id: z.string(), status: z.string(), payment_id: z.string(), amount: z.number().int() });
 
 export function createRazorpayGateway(keyId: string, keySecret: string): PaymentGateway {
   const authorization = `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString('base64')}`;
@@ -127,6 +134,11 @@ export function createRazorpayGateway(keyId: string, keySecret: string): Payment
       const parsed = rawRefund.safeParse(data);
       if (!parsed.success) throw new GatewayError('The payment service sent an unexpected answer');
       return { id: parsed.data.id, status: parsed.data.status };
+    },
+    async fetchRefund(refundId) {
+      const parsed = rawRefundDetail.safeParse(await call('GET', `/refunds/${encodeURIComponent(refundId)}`));
+      if (!parsed.success) throw new GatewayError('The payment service sent an unexpected answer');
+      return { id: parsed.data.id, status: parsed.data.status, paymentId: parsed.data.payment_id, amount: parsed.data.amount };
     },
   };
 }
